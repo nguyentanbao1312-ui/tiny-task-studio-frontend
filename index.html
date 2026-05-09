@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body { font-family: Arial; padding: 20px; }
+        button { padding: 15px; margin: 10px; width: 100%; font-size: 18px; }
+        .status { padding: 10px; margin: 10px 0; border: 1px solid #ccc; }
+    </style>
+</head>
+<body>
+    <h1>Tiny Task Studio</h1>
+    
+    <div id="home">
+        <button onclick="takeScreenshot()">📸 Take Screenshot</button>
+        <button onclick="renderShort()">🎬 Render Short</button>
+        <button onclick="renderLong()">📹 Render Long</button>
+        <div id="machine-summary" class="status">Loading...</div>
+    </div>
+    
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        
+        const auth = `tma ${tg.initData}`;
+        
+        async function api(url, method = 'GET', body) {
+            const res = await fetch(`http://192.168.1.6:8000${url}`, {
+                headers: { 'Authorization': auth },
+                method,
+                body: body ? JSON.stringify(body) : undefined
+            });
+            if (!res.ok) throw new Error(await res.text());
+            return res.json();
+        }
+        
+        async function takeScreenshot() {
+            try {
+                await api('/machine/screenshot', 'POST');
+                alert('Screenshot job created!');
+            } catch (e) {
+                alert('Error: ' + e.message);
+            }
+        }
+        
+        async function renderShort() {
+            try {
+                await api('/jobs', 'POST', {job_type: 'render_short'});
+                alert('Render short job created!');
+            } catch (e) {
+                alert('Error: ' + e.message);
+            }
+        }
+        
+        async function renderLong() {
+            try {
+                await api('/jobs', 'POST', {job_type: 'render_long'});
+                alert('Render long job created!');
+            } catch (e) {
+                alert('Error: ' + e.message);
+            }
+        }
+        
+        // Load machine status
+        setInterval(async () => {
+            try {
+                const health = await api('/machine/health');
+                document.getElementById('machine-summary').innerHTML = `
+                    CPU: ${health.cpu}%<br>
+                    RAM: ${health.ram}%<br>
+                    Disk: ${health.disk}%
+                `;
+            } catch (e) {}
+        }, 5000);
+    </script>
+</body>
+</html>
